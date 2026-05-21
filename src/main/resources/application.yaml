@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: checkin-service
+
+  main:
+    web-application-type: reactive
+
+  data:
+    mongodb:
+      uri: ${MONGODB_URI}
+      database: checkin
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+  sleuth:
+    baggage:
+      correlation-keys: traceId
+
+management:
+  server:
+    port: 8083
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.smartspace.checkin: DEBUG
+
+kafka:
+  topic:
+    checkin-created: checkin-created
+    checkout-created: checkout-created
+    occupancy-updated: occupancy-updated
+
+app:
+  retention:
+    max-checkins-per-user: 1000
+server:
+  port: 8082
