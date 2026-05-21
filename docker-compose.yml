@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   mongo:
     image: mongo:6.0
@@ -12,7 +10,7 @@ services:
       MONGO_INITDB_DATABASE: checkin_db
 
   zookeeper:
-    image: confluentinc/cp-zookeeper:8.10.0
+    image: confluentinc/cp-zookeeper:7.9.0
     container_name: checkin-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
@@ -21,19 +19,38 @@ services:
       - '2181:2181'
 
   kafka:
-    image: confluentinc/cp-kafka:8.10.0
+    image: confluentinc/cp-kafka:7.9.0
     container_name: checkin-kafka
     depends_on:
       - zookeeper
     ports:
-      - '9092:9092'
+      - '9092:9092'   # listener interno (acesso entre containers)
+      - '9093:9093'   # listener para acesso do host (opcional)
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9092
+      # Define explicitamente os listeners e portas
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: checkin-kafka-ui
+    depends_on:
+      - kafka
+      - zookeeper
+    ports:
+      - "8084:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      KAFKA_CLUSTERS_0_JMXPORT: 9997
 
   checkin-service:
     build:
@@ -44,14 +61,15 @@ services:
       - mongo
       - kafka
     ports:
-      - '8080:8080'
-      - '8081:8081'
+      - '8082:8082'   # match server.port in application.yml
+      - '8083:8083'   # match management.server.port
     environment:
       SPRING_PROFILES_ACTIVE: local
+      JAVA_OPTS: "-Dspring.profiles.active=local -Xms256m -Xmx512m"
       MONGODB_URI: mongodb://mongo:27017/checkin_db
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_APPLICATION_NAME: checkin-service
-    command: ["sh", "-c", "java -jar /app/app.jar"]
+    command: ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
 
 volumes:
   mongo_data:

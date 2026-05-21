@@ -92,5 +92,5 @@ tasks.withType(JavaCompile).configureEach {
  * Nome final do JAR
  */
 bootJar {
-    archiveFileName = 'smartspace-checkin-service.jar'
+    archiveFileName = 'app.jar'
 }

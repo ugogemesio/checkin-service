@@ -17,6 +17,10 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       properties:
         spring.json.add.type.headers: false
+    topic:
+      checkin-created: checkin-created
+      checkout-created: checkout-created
+      occupancy-updated: occupancy-updated
 
   sleuth:
     baggage:
@@ -37,13 +41,6 @@ logging:
   level:
     root: INFO
     com.smartspace.checkin: DEBUG
-
-kafka:
-  topic:
-    checkin-created: checkin-created
-    checkout-created: checkout-created
-    occupancy-updated: occupancy-updated
-
 app:
   retention:
     max-checkins-per-user: 1000
