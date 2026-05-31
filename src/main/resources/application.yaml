@@ -10,6 +10,11 @@ spring:
       uri: ${MONGODB_URI}
       database: checkin
 
+grpc:
+  ai:
+    host: ${GRPC_AI_HOST:ai-service}
+    port: ${GRPC_AI_PORT:9091}
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
     producer:

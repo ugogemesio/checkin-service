@@ -12,6 +12,7 @@ import uff.gemesio.ugo.checkin_service.dto.CheckinResponse;
 import uff.gemesio.ugo.checkin_service.dto.CheckoutRequest;
 import uff.gemesio.ugo.checkin_service.dto.OccupancyResponse;
 import uff.gemesio.ugo.checkin_service.exception.BusinessException;
+import uff.gemesio.ugo.checkin_service.grpc.AiRecommendationClient;
 import uff.gemesio.ugo.checkin_service.kafka.CheckinEventProducer;
 import uff.gemesio.ugo.checkin_service.mapper.CheckinMapper;
 import uff.gemesio.ugo.checkin_service.repository.CheckinRepository;
@@ -30,15 +31,18 @@ public class CheckinServiceImpl implements CheckinService {
     private final CheckinMapper mapper;
     private final CheckinEventProducer producer;
     private final KafkaTopicProperties topicProperties;
+    private final AiRecommendationClient aiRecommendationClient;
 
     public CheckinServiceImpl(CheckinRepository repository,
                               CheckinMapper mapper,
                               CheckinEventProducer producer,
-                              KafkaTopicProperties topicProperties) {
+                              KafkaTopicProperties topicProperties,
+                              AiRecommendationClient aiRecommendationClient) {
         this.repository = repository;
         this.mapper = mapper;
         this.producer = producer;
         this.topicProperties = topicProperties;
+        this.aiRecommendationClient = aiRecommendationClient;
     }
 
     @Override
@@ -61,17 +65,20 @@ public class CheckinServiceImpl implements CheckinService {
                     CheckinEventMessage event =
                             mapper.toEvent(saved, "CHECKIN_CREATED", TraceIdUtil.traceId());
 
-                    return producer.publishEvent(event, topicProperties.checkinCreated())
+                    Mono<Void> publishToKafka = producer.publishEvent(event, topicProperties.checkinCreated())
+                            .doOnSuccess(v -> System.out.println("Evento enviado ao Kafka com sucesso"))
+                            .doOnError(error -> System.err.println("Erro ao enviar evento Kafka: " + error.getMessage()))
+                            .onErrorResume(error -> Mono.empty());
 
-                            .doOnSuccess(v ->
-                                    System.out.println("Evento enviado ao Kafka com sucesso"))
-
-                            .doOnError(error ->
-                                    System.err.println("Erro ao enviar evento Kafka: "
-                                            + error.getMessage()))
-
+                    Mono<Void> aiRecommendation = Mono.fromCallable(() ->
+                                    aiRecommendationClient.recommend(saved.getUserId(), saved.getLocation(), saved.getCheckinTime()))
+                            .doOnSuccess(recommendation -> System.out.println("AI recommendation: " + recommendation))
+                            .doOnError(error -> System.err.println("Erro ao consultar AI: " + error.getMessage()))
                             .onErrorResume(error -> Mono.empty())
+                            .then();
 
+                    return publishToKafka
+                            .then(aiRecommendation)
                             .thenReturn(response);
                 });
     }
