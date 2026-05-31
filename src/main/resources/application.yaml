@@ -10,11 +10,6 @@ spring:
       uri: ${MONGODB_URI}
       database: checkin
 
-grpc:
-  ai:
-    host: ${GRPC_AI_HOST:ai-service}
-    port: ${GRPC_AI_PORT:9091}
-
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
     producer:
@@ -49,5 +44,10 @@ logging:
 app:
   retention:
     max-checkins-per-user: 1000
+grpc:
+  ai-service:
+    host: ${AI_SERVICE_HOST:ai-service}
+    port: ${AI_SERVICE_PORT:9091}
+
 server:
   port: 8082
