@@ -49,5 +49,9 @@ grpc:
     host: ${AI_SERVICE_HOST:ai-service}
     port: ${AI_SERVICE_PORT:9091}
 
+  ai:
+    host: ${GRPC_AI_HOST:ai-service}
+    port: ${GRPC_AI_PORT:9091}
+
 server:
   port: 8082
